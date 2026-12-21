@@ -5,7 +5,9 @@
  *      Author: Ludo
  */
 
-#include "lptim.h"
+#ifndef EMBEDDED_UTILS_DISABLE_FLAGS_FILE
+#include "embedded_utils_flags.h"
+#endif
 #include "terminal_instance.h"
 
 #ifndef __UNA_AT_FLAGS_H__
