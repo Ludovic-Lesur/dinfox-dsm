@@ -11,7 +11,7 @@
 
 #include "aes.h"
 #include "analog.h"
-#include "at.h"
+#include "at_slave.h"
 #include "dsm_flags.h"
 #include "dsm_flags_slave.h"
 #include "error.h"
@@ -104,6 +104,7 @@ typedef enum {
 
 /*** UHFM local global variables ***/
 
+#ifndef HW1_0
 static const SIGFOX_rc_t* UHFM_SIGFOX_RC[UHFM_SIGFOX_RC_LAST] = {
 #ifdef SIGFOX_EP_RC1_ZONE
     &SIGFOX_RC1,
@@ -141,6 +142,7 @@ static const SIGFOX_rc_t* UHFM_SIGFOX_RC[UHFM_SIGFOX_RC_LAST] = {
     NULL,
 #endif
 };
+#endif
 
 static uint8_t uhfm_cwen_flag = 0;
 
@@ -307,7 +309,11 @@ static NODE_status_t _UHFM_strg_callback(void) {
     // Reload watchdog.
     IWDG_reload();
     // Open library.
+#ifdef HW1_0
+    lib_config.rc = &SIGFOX_RC1;
+#else
     lib_config.rc = UHFM_SIGFOX_RC[SWREG_read_field(reg_config_0, UHFM_REGISTER_CONFIGURATION_0_MASK_SIGFOX_RC)];
+#endif
     sigfox_ep_api_status = SIGFOX_EP_API_open(&lib_config);
     SIGFOX_EP_API_check_status(NODE_ERROR_SIGFOX_EP_API);
 #ifdef SIGFOX_EP_CONTROL_KEEP_ALIVE_MESSAGE
@@ -394,11 +400,11 @@ errors:
 
 /*******************************************************************/
 static void _UHFM_ttrg_downlink_completion_callback(sfx_u8 *dl_payload, sfx_u8 dl_payload_size, sfx_s16 rssi_dbm) {
-    AT_reply_add_string("+RX=");
-    AT_reply_add_byte_array(dl_payload, dl_payload_size, 0);
-    AT_reply_add_string(":");
-    AT_reply_add_integer((int32_t) rssi_dbm, STRING_FORMAT_DECIMAL, 0);
-    AT_reply_send();
+    AT_SLAVE_reply_add_string("+RX=");
+    AT_SLAVE_reply_add_byte_array(dl_payload, dl_payload_size, 0);
+    AT_SLAVE_reply_add_string(":");
+    AT_SLAVE_reply_add_integer((int32_t) rssi_dbm, STRING_FORMAT_DECIMAL, 0);
+    AT_SLAVE_reply_send();
 }
 
 /*******************************************************************/
@@ -414,7 +420,11 @@ static NODE_status_t _UHFM_ttrg_callback(void) {
     status = _UHFM_is_radio_free();
     if (status != NODE_SUCCESS) goto errors;
     // Open addon.
+#ifdef HW1_0
+    addon_config.rc = &SIGFOX_RC1;
+#else
     addon_config.rc = UHFM_SIGFOX_RC[SWREG_read_field(reg_config_0, UHFM_REGISTER_CONFIGURATION_0_MASK_SIGFOX_RC)];
+#endif
     sigfox_ep_addon_rfp_status = SIGFOX_EP_ADDON_RFP_API_open(&addon_config);
     _UHFM_sigfox_ep_addon_rfp_exit_error();
     // Call test mode function.
@@ -531,12 +541,18 @@ NODE_status_t UHFM_secure_register(uint8_t reg_addr, uint32_t* reg_value, uint32
 #endif
         // Check RC index.
         rc_index = SWREG_read_field((*reg_value), UHFM_REGISTER_CONFIGURATION_0_MASK_SIGFOX_RC);
+#ifdef HW1_0
+        if (rc_index != UHFM_SIGFOX_RC_DEFAULT) {
+            rc_valid = 0;
+        }
+#else
         if (rc_index >= UHFM_SIGFOX_RC_LAST) {
             rc_valid = 0;
         }
         else if (UHFM_SIGFOX_RC[rc_index] == NULL) {
             rc_valid = 0;
         }
+#endif
         if (rc_valid == 0) {
             // Force default.
             (*reg_mask) &= (~UHFM_REGISTER_CONFIGURATION_0_MASK_SIGFOX_RC);

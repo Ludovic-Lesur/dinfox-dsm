@@ -7,7 +7,7 @@
 
 #include "cli.h"
 
-#include "at.h"
+#include "at_slave.h"
 #include "error.h"
 #include "error_base.h"
 #include "node.h"
@@ -37,7 +37,7 @@ static CLI_context_t cli_ctx = {
         /* Stack error */ \
         ERROR_stack_add((ERROR_code_t) (driver_error_base + driver_status)); \
         /* Exit with execution error */ \
-        status = AT_ERROR_COMMAND_EXECUTION; \
+        status = AT_SLAVE_ERROR_COMMAND_EXECUTION; \
         goto errors; \
     } \
 }
@@ -49,9 +49,9 @@ static void _CLI_una_at_process_callback(void) {
 }
 
 /*******************************************************************/
-static AT_status_t _CLI_write_register_callback(uint8_t reg_addr, uint32_t reg_value, uint32_t reg_mask) {
+static AT_SLAVE_status_t _CLI_write_register_callback(uint8_t reg_addr, uint32_t reg_value, uint32_t reg_mask) {
     // Local variables.
-    AT_status_t status = AT_SUCCESS;
+    AT_SLAVE_status_t status = AT_SLAVE_SUCCESS;
     NODE_status_t node_status = NODE_SUCCESS;
     // Write register.
     node_status = NODE_write_register(reg_addr, reg_value, reg_mask);
@@ -61,9 +61,9 @@ errors:
 }
 
 /*******************************************************************/
-static AT_status_t _CLI_read_register_callback(uint8_t reg_addr, uint32_t* reg_value) {
+static AT_SLAVE_status_t _CLI_read_register_callback(uint8_t reg_addr, uint32_t* reg_value) {
     // Local variables.
-    AT_status_t status = AT_SUCCESS;
+    AT_SLAVE_status_t status = AT_SLAVE_SUCCESS;
     NODE_status_t node_status = NODE_SUCCESS;
     // Write register.
     node_status = NODE_read_register(reg_addr, reg_value);

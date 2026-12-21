@@ -271,7 +271,6 @@ target_sources(${PROJECT_NAME}
         middleware/node/src/rrm.c
         middleware/node/src/sm.c
         middleware/node/src/uhfm.c
-        middleware/node/src/una_at_hw.c
         middleware/power/src/power.c
         middleware/sigfox/sigfox-ep-lib/src/core/TI_aes_128_encr_only.c
         middleware/sigfox/src/mcu_api.c

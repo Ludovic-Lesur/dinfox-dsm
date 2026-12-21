@@ -13,15 +13,15 @@
 
 /*** UNA AT compilation flags ***/
 
-#define UNA_AT_DELAY_ERROR_BASE_LAST            LPTIM_ERROR_BASE_LAST
-
 #define UNA_AT_TERMINAL_INSTANCE                TERMINAL_INSTANCE_LMAC
 
 //#define UNA_AT_MODE_MASTER
-#define UNA_AT_MODE_SLAVE
 
 #ifdef UNA_AT_MODE_MASTER
 
+#if (EMBEDDED_UTILS_AT_MASTER_INSTANCES_NUMBER > 1)
+#define UNA_AT_MASTER_INSTANCE                  0
+#endif
 #define UNA_AT_NODE_ACCESS_RETRY_MAX            3
 #define UNA_AT_SCAN_REGISTER_ADDRESS            0
 #define UNA_AT_SCAN_REGISTER_MASK_NODE_ADDRESS  0
@@ -30,8 +30,13 @@
 
 #endif /* UNA_AT_MODE_MASTER */
 
+#define UNA_AT_MODE_SLAVE
+
 #ifdef UNA_AT_MODE_SLAVE
 
+#if (EMBEDDED_UTILS_AT_SLAVE_INSTANCES_NUMBER > 1)
+#define UNA_AT_SLAVE_INSTANCE                   0
+#endif
 //#define UNA_AT_CUSTOM_COMMANDS
 
 #endif /* UNA_AT_MODE_SLAVE */
