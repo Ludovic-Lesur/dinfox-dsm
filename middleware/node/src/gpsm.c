@@ -132,7 +132,7 @@ static NODE_status_t _GPSM_ttrg_callback(void) {
     GPS_acquisition_status_t gps_acquisition_status = GPS_ACQUISITION_ERROR_LAST;
     GPS_time_t gps_time;
     uint32_t time_fix_duration = 0;
-    uint32_t reg_config_0 = NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_CONFIGURATION_0];
+    uint32_t reg_config_1 = NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_CONFIGURATION_1];
     uint32_t* reg_status_1_ptr = &(NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_STATUS_1]);
     uint32_t* reg_time_data_0_ptr = &(NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_TIME_DATA_0]);
     uint32_t* reg_time_data_1_ptr = &(NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_TIME_DATA_1]);
@@ -144,7 +144,7 @@ static NODE_status_t _GPSM_ttrg_callback(void) {
     status = _GPSM_power_request(1);
     if (status != NODE_SUCCESS) goto errors;
     // Perform time fix.
-    gps_status = GPS_get_time(&gps_time, SWREG_read_field(reg_config_0, GPSM_REGISTER_CONFIGURATION_0_MASK_TIME_TIMEOUT), &time_fix_duration, &gps_acquisition_status);
+    gps_status = GPS_get_time(&gps_time, SWREG_read_field(reg_config_1, GPSM_REGISTER_CONFIGURATION_1_MASK_TIME_TIMEOUT), &time_fix_duration, &gps_acquisition_status);
     GPS_exit_error(NODE_ERROR_BASE_GPS);
     // Check acquisition status.
     if (gps_acquisition_status == GPS_ACQUISITION_SUCCESS) {
@@ -175,6 +175,8 @@ static NODE_status_t _GPSM_gtrg_callback(void) {
     GPS_status_t gps_status = GPS_SUCCESS;
     GPS_acquisition_status_t gps_acquisition_status = GPS_ACQUISITION_ERROR_LAST;
     GPS_position_t gps_position;
+    uint32_t geoloc_fix_timeout = 0;
+    uint8_t geoloc_altitude_stability_filter = 0;
     uint32_t geoloc_fix_duration = 0;
     uint32_t reg_config_0 = NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_CONFIGURATION_0];
     uint32_t* reg_status_1_ptr = &(NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_STATUS_1]);
@@ -188,8 +190,11 @@ static NODE_status_t _GPSM_gtrg_callback(void) {
     // Turn GPS on.
     status = _GPSM_power_request(1);
     if (status != NODE_SUCCESS) goto errors;
-    // Perform time fix.
-    gps_status = GPS_get_position(&gps_position, SWREG_read_field(reg_config_0, GPSM_REGISTER_CONFIGURATION_0_MASK_GEOLOC_TIMEOUT), &geoloc_fix_duration, &gps_acquisition_status);
+    // Read settings.
+    geoloc_fix_timeout = SWREG_read_field(reg_config_0, GPSM_REGISTER_CONFIGURATION_0_MASK_GEOLOC_TIMEOUT);
+    geoloc_altitude_stability_filter = SWREG_read_field(reg_config_0, GPSM_REGISTER_CONFIGURATION_0_MASK_GEOLOC_AS_FILTER);
+    // Perform position fix.
+    gps_status = GPS_get_position(&gps_position, geoloc_altitude_stability_filter, geoloc_fix_timeout, &geoloc_fix_duration, &gps_acquisition_status);
     GPS_exit_error(NODE_ERROR_BASE_GPS);
     // Check acquisition status.
     if (gps_acquisition_status == GPS_ACQUISITION_SUCCESS) {
@@ -222,15 +227,15 @@ static NODE_status_t _GPSM_tpen_callback(uint8_t state) {
     NODE_status_t status = NODE_SUCCESS;
     GPS_status_t gps_status = GPS_SUCCESS;
     GPS_timepulse_configuration_t timepulse_config;
-    uint32_t reg_config_0 = NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_CONFIGURATION_0];
-    uint32_t reg_config_1 = NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_CONFIGURATION_1];
+    uint32_t reg_config_2 = NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_CONFIGURATION_2];
+    uint32_t reg_config_3 = NODE_RAM_REGISTER[GPSM_REGISTER_ADDRESS_CONFIGURATION_3];
     // Turn GPS on.
     status = _GPSM_power_request(1);
     if (status != NODE_SUCCESS) goto errors;
     // Set parameters.
     timepulse_config.active = state;
-    timepulse_config.frequency_hz = SWREG_read_field(reg_config_0, GPSM_REGISTER_CONFIGURATION_1_MASK_TP_FREQUENCY);
-    timepulse_config.duty_cycle_percent = (uint8_t) SWREG_read_field(reg_config_1, GPSM_REGISTER_CONFIGURATION_2_MASK_TP_DUTY_CYCLE);
+    timepulse_config.frequency_hz = SWREG_read_field(reg_config_2, GPSM_REGISTER_CONFIGURATION_2_MASK_TP_FREQUENCY);
+    timepulse_config.duty_cycle_percent = (uint8_t) SWREG_read_field(reg_config_3, GPSM_REGISTER_CONFIGURATION_3_MASK_TP_DUTY_CYCLE);
     // Set timepulse.
     gps_status = GPS_set_timepulse(&timepulse_config);
     GPS_exit_error(NODE_ERROR_BASE_GPS);
@@ -267,14 +272,17 @@ void GPSM_init_register(uint8_t reg_addr, uint32_t* reg_value) {
         break;
 #ifdef DSM_NVM_FACTORY_RESET
     case GPSM_REGISTER_ADDRESS_CONFIGURATION_0:
-        SWREG_write_field(reg_value, &unused_mask, GPSM_TIME_TIMEOUT_SECONDS,   GPSM_REGISTER_CONFIGURATION_0_MASK_TIME_TIMEOUT);
         SWREG_write_field(reg_value, &unused_mask, GPSM_GEOLOC_TIMEOUT_SECONDS, GPSM_REGISTER_CONFIGURATION_0_MASK_GEOLOC_TIMEOUT);
+        SWREG_write_field(reg_value, &unused_mask, GPSM_GEOLOC_ALTITUDE_STABILITY_FILTER, GPSM_REGISTER_CONFIGURATION_0_MASK_GEOLOC_AS_FILTER);
         break;
     case GPSM_REGISTER_ADDRESS_CONFIGURATION_1:
-        SWREG_write_field(reg_value, &unused_mask, GPSM_TIMEPULSE_FREQUENCY_HZ, GPSM_REGISTER_CONFIGURATION_1_MASK_TP_FREQUENCY);
+        SWREG_write_field(reg_value, &unused_mask, GPSM_TIME_TIMEOUT_SECONDS, GPSM_REGISTER_CONFIGURATION_1_MASK_TIME_TIMEOUT);
         break;
     case GPSM_REGISTER_ADDRESS_CONFIGURATION_2:
-        SWREG_write_field(reg_value, &unused_mask, GPSM_TIMEPULSE_DUTY_CYCLE, GPSM_REGISTER_CONFIGURATION_2_MASK_TP_DUTY_CYCLE);
+        SWREG_write_field(reg_value, &unused_mask, GPSM_TIMEPULSE_FREQUENCY_HZ, GPSM_REGISTER_CONFIGURATION_2_MASK_TP_FREQUENCY);
+        break;
+    case GPSM_REGISTER_ADDRESS_CONFIGURATION_3:
+        SWREG_write_field(reg_value, &unused_mask, GPSM_TIMEPULSE_DUTY_CYCLE, GPSM_REGISTER_CONFIGURATION_3_MASK_TP_DUTY_CYCLE);
         break;
 #endif
     default:
@@ -319,12 +327,6 @@ NODE_status_t GPSM_secure_register(uint8_t reg_addr, uint32_t* reg_value, uint32
     switch (reg_addr) {
     case GPSM_REGISTER_ADDRESS_CONFIGURATION_0:
         SWREG_secure_field(
-            GPSM_REGISTER_CONFIGURATION_0_MASK_TIME_TIMEOUT,,,
-            (field_value < GPSM_TIME_TIMEOUT_SECONDS_MIN) || (field_value > GPSM_TIME_TIMEOUT_SECONDS_MAX),
-            GPSM_TIME_TIMEOUT_SECONDS_DEFAULT,
-            status = NODE_ERROR_REGISTER_FIELD_VALUE
-        );
-        SWREG_secure_field(
             GPSM_REGISTER_CONFIGURATION_0_MASK_GEOLOC_TIMEOUT,,,
             (field_value < GPSM_GEOLOC_TIMEOUT_SECONDS_MIN) || (field_value > GPSM_GEOLOC_TIMEOUT_SECONDS_MAX),
             GPSM_GEOLOC_TIMEOUT_SECONDS_DEFAULT,
@@ -333,15 +335,23 @@ NODE_status_t GPSM_secure_register(uint8_t reg_addr, uint32_t* reg_value, uint32
         break;
     case GPSM_REGISTER_ADDRESS_CONFIGURATION_1:
         SWREG_secure_field(
-            GPSM_REGISTER_CONFIGURATION_1_MASK_TP_FREQUENCY,,,
-            (field_value < GPSM_TP_FREQUENCY_HZ_MIN) || (field_value > GPSM_TP_FREQUENCY_HZ_MAX),
-            GPSM_TP_FREQUENCY_HZ_DEFAULT,
+            GPSM_REGISTER_CONFIGURATION_1_MASK_TIME_TIMEOUT,,,
+            (field_value < GPSM_TIME_TIMEOUT_SECONDS_MIN) || (field_value > GPSM_TIME_TIMEOUT_SECONDS_MAX),
+            GPSM_TIME_TIMEOUT_SECONDS_DEFAULT,
             status = NODE_ERROR_REGISTER_FIELD_VALUE
         );
         break;
     case GPSM_REGISTER_ADDRESS_CONFIGURATION_2:
         SWREG_secure_field(
-            GPSM_REGISTER_CONFIGURATION_2_MASK_TP_DUTY_CYCLE,,,
+            GPSM_REGISTER_CONFIGURATION_2_MASK_TP_FREQUENCY,,,
+            (field_value < GPSM_TP_FREQUENCY_HZ_MIN) || (field_value > GPSM_TP_FREQUENCY_HZ_MAX),
+            GPSM_TP_FREQUENCY_HZ_DEFAULT,
+            status = NODE_ERROR_REGISTER_FIELD_VALUE
+        );
+        break;
+    case GPSM_REGISTER_ADDRESS_CONFIGURATION_3:
+        SWREG_secure_field(
+            GPSM_REGISTER_CONFIGURATION_3_MASK_TP_DUTY_CYCLE,,,
             (field_value > GPSM_TP_DUTY_CYCLE_PERCENT_MAX),
             GPSM_TP_DUTY_CYCLE_PERCENT_DEFAULT,
             status = NODE_ERROR_REGISTER_FIELD_VALUE

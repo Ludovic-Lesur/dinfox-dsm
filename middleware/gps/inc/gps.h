@@ -9,7 +9,9 @@
 #define __GPS_H__
 
 #include "error.h"
+#include "lptim.h"
 #include "led.h"
+#include "maths.h"
 #include "neom8x.h"
 #include "types.h"
 
@@ -27,8 +29,11 @@ typedef enum {
     // Driver errors.
     GPS_SUCCESS = 0,
     GPS_ERROR_NULL_PARAMETER,
+    GPS_ERROR_PROCESS_CALLBACK,
     // Low level drivers errors.
-    GPS_ERROR_BASE_NEOM8N = ERROR_BASE_STEP,
+    GPS_ERROR_BASE_LPTIM = ERROR_BASE_STEP,
+    GPS_ERROR_BASE_MATH = (GPS_ERROR_BASE_LPTIM + LPTIM_ERROR_BASE_LAST),
+    GPS_ERROR_BASE_NEOM8N = (GPS_ERROR_BASE_MATH + MATH_ERROR_BASE_LAST),
     GPS_ERROR_BASE_LED = (GPS_ERROR_BASE_NEOM8N + NEOM8X_ERROR_BASE_LAST),
     // Last base value.
     GPS_ERROR_BASE_LAST = (GPS_ERROR_BASE_LED + LED_ERROR_BASE_LAST)
@@ -43,6 +48,11 @@ typedef enum {
 typedef enum {
     GPS_ACQUISITION_SUCCESS = 0,
     GPS_ACQUISITION_ERROR_TIMEOUT,
+    GPS_ACQUISITION_ERROR_LOW_STORAGE_VOLTAGE,
+    GPS_ACQUISITION_ERROR_PROCESS_CALLBACK,
+    GPS_ACQUISITION_ERROR_DRIVER_LPTIM,
+    GPS_ACQUISITION_ERROR_DRIVER_MATH,
+    GPS_ACQUISITION_ERROR_DRIVER_GPS_MODULE,
     GPS_ACQUISITION_ERROR_LAST
 } GPS_acquisition_status_t;
 
@@ -90,21 +100,22 @@ GPS_status_t GPS_de_init(void);
  * \param[in]   timeout_seconds: Fix timeout in seconds.
  * \param[out]  gps_time: Pointer to the GPS time if found.
  * \param[out]  acquisition_duration_seconds; Pointer to integer that will contain the GPS acquisition duration in seconds.
- * \param[out]  acquisition_success: Pointer to the acquisition success flag.
+ * \param[out]  acquisition_status: Pointer to the acquisition status.
  * \retval      Function execution status.
  *******************************************************************/
 GPS_status_t GPS_get_time(GPS_time_t* gps_time, uint32_t timeout_seconds, uint32_t* acquisition_duration_seconds, GPS_acquisition_status_t* acquisition_status);
 
 /*!******************************************************************
- * \fn GPS_status_t GPS_get_position(GPS_position_t* gps_position, uint32_t timeout_seconds, uint32_t* acquisition_duration_seconds, GPS_acquisition_status_t* acquisition_status)
+ * \fn GPS_status_t GPS_get_position(GPS_position_t* gps_position, uint8_t altitude_stability_threshold, uint32_t timeout_seconds, uint32_t* acquisition_duration_seconds, GPS_acquisition_status_t* acquisition_status)
  * \brief Perform GPS position acquisition.
  * \param[in]   timeout_seconds: Fix timeout in seconds.
+ * \param[in]   altitude_stability_threshold: Threshold of the altitude stability filter.
  * \param[out]  gps_position: Pointer to the GPS position if found.
  * \param[out]  acquisition_duration_seconds; Pointer to integer that will contain the GPS acquisition duration in seconds.
- * \param[out]  acquisition_success: Pointer to the acquisition success flag.
+ * \param[out]  acquisition_status: Pointer to the acquisition status.
  * \retval      Function execution status.
  *******************************************************************/
-GPS_status_t GPS_get_position(GPS_position_t* gps_position, uint32_t timeout_seconds, uint32_t* acquisition_duration_seconds, GPS_acquisition_status_t* acquisition_status);
+GPS_status_t GPS_get_position(GPS_position_t* gps_position, uint8_t altitude_stability_threshold, uint32_t timeout_seconds, uint32_t* acquisition_duration_seconds, GPS_acquisition_status_t* acquisition_status);
 
 /*!******************************************************************
  * \fn GPS_status_t GPS_set_backup_voltage(uint8_t state)
