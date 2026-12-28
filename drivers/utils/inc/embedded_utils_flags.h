@@ -8,12 +8,13 @@
 #ifndef __EMBEDDED_UTILS_FLAGS_H__
 #define __EMBEDDED_UTILS_FLAGS_H__
 
+#include "lmac.h"
 #include "lptim.h"
 
 /*** Embedded utility functions compilation flags ***/
 
 #define EMBEDDED_UTILS_DELAY_ERROR_BASE_LAST                LPTIM_ERROR_BASE_LAST
-#define EMBEDDED_UTILS_HW_INTERFACE_ERROR_BASE_LAST         0
+#define EMBEDDED_UTILS_HW_INTERFACE_ERROR_BASE_LAST         LMAC_ERROR_BASE_LAST
 
 #define EMBEDDED_UTILS_AT_MASTER_DISABLE
 
